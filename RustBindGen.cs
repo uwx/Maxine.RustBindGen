@@ -29,25 +29,29 @@ public static class RustBindGen
                     continue;
                 }
 
-                var rustReturnType = MapCSharpTypeToRust(method.ReturnType) ??
-                                     $"/* Unsupported return type {method.ReturnType} */ std::ffi::c_void";
+                var rustReturnType = MapCSharpTypeToRust(method.ReturnType)
+                                     ?? $"/* Unsupported return type {method.ReturnType} */ std::ffi::c_void";
                 var rustParamList = new List<string>();
                 var rustCallingConvention =
-                    MapCSharpCallingConventionToRust(unmanagedCallersOnlyAttribute.CallConvs?[0] ??
-                                                     typeof(CallConvCdecl))
+                    MapCSharpCallingConventionToRust(unmanagedCallersOnlyAttribute.CallConvs?[0]
+                    ?? typeof(CallConvCdecl)
+                    )
                     ?? "extern \"C\"";
+
                 foreach (var param in method.GetParameters())
                 {
-                    var rustParamType = MapCSharpTypeToRust(param.ParameterType) ??
-                                        $"/* Unsupported param type {param.ParameterType} */ std::ffi::c_void";
+                    var rustParamType = MapCSharpTypeToRust(param.ParameterType)
+                                        ?? $"/* Unsupported param type {param.ParameterType} */ std::ffi::c_void";
                     rustParamList.Add($"{param.Name}: {rustParamType}");
                 }
 
                 sb.AppendLine($"unsafe {rustCallingConvention} {{");
+
                 if (method.GetCustomAttribute<DescriptionAttribute>() is { } desc)
                 {
                     sb.AppendLine($"  /// {desc.Description.Replace("\n", "\n  /// ")}");
                 }
+
                 sb.AppendLine($"  pub fn {name}({string.Join(", ", rustParamList)}) -> {rustReturnType};");
                 sb.AppendLine("}");
                 sb.AppendLine();
@@ -58,34 +62,37 @@ public static class RustBindGen
         {
             sb.AppendLine($"#[repr(C)]");
             sb.AppendLine($"pub struct {type.Name} {{");
+
             foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
             {
                 // skip property backing fields
+
                 if (field.Name.Contains("k__BackingField"))
                 {
                     continue;
                 }
-                
-                var rustFieldType = MapCSharpTypeToRust(field.FieldType) ??
-                                    $"/* Unsupported field type {field.FieldType} */ std::ffi::c_void";
-                
+
+                var rustFieldType = MapCSharpTypeToRust(field.FieldType)
+                                    ?? $"/* Unsupported field type {field.FieldType} */ std::ffi::c_void";
+
                 if (field.GetCustomAttribute<DescriptionAttribute>() is { } desc)
                 {
                     sb.AppendLine($"    /// {desc.Description.Replace("\n", "\n    /// ")}");
                 }
-                
+
                 sb.AppendLine($"    pub {ToSnakeCase(field.Name)}: {rustFieldType},");
             }
+
             foreach (var prop in type.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
             {
-                var rustPropType = MapCSharpTypeToRust(prop.PropertyType) ??
-                                   $"/* Unsupported property type {prop.PropertyType} */ std::ffi::c_void";
-                
+                var rustPropType = MapCSharpTypeToRust(prop.PropertyType)
+                                   ?? $"/* Unsupported property type {prop.PropertyType} */ std::ffi::c_void";
+
                 if (prop.GetCustomAttribute<DescriptionAttribute>() is { } desc)
                 {
                     sb.AppendLine($"    /// {desc.Description.Replace("\n", "\n    /// ")}");
                 }
-                
+
                 sb.AppendLine($"    pub {ToSnakeCase(prop.Name)}: {rustPropType},");
             }
 
@@ -94,24 +101,55 @@ public static class RustBindGen
         }
 
         return sb.ToString();
-        
+
         string? MapCSharpTypeToRust(Type type)
         {
-            if (type == typeof(void)) return "void";
-            if (type == typeof(byte)) return "u8";
-            if (type == typeof(sbyte)) return "i8";
-            if (type == typeof(short)) return "i16";
-            if (type == typeof(ushort)) return "u16";
-            if (type == typeof(int)) return "i32";
-            if (type == typeof(uint)) return "u32";
-            if (type == typeof(long)) return "i64";
-            if (type == typeof(ulong)) return "u64";
-            if (type == typeof(float)) return "f32";
-            if (type == typeof(double)) return "f64";
-            if (type == typeof(bool)) return "bool";
-            if (type == typeof(IntPtr)) return "*const std::ffi::c_void";
-            if (type == typeof(UIntPtr)) return "*const std::ffi::c_void";
-            if (type.IsPointer) return "*const " + MapCSharpTypeToRust(type.GetElementType()!);
+            if (type == typeof(void))
+
+                return "void";
+            if (type == typeof(byte))
+
+                return "u8";
+            if (type == typeof(sbyte))
+
+                return "i8";
+            if (type == typeof(short))
+
+                return "i16";
+            if (type == typeof(ushort))
+
+                return "u16";
+            if (type == typeof(int))
+
+                return "i32";
+            if (type == typeof(uint))
+
+                return "u32";
+            if (type == typeof(long))
+
+                return "i64";
+            if (type == typeof(ulong))
+
+                return "u64";
+            if (type == typeof(float))
+
+                return "f32";
+            if (type == typeof(double))
+
+                return "f64";
+            if (type == typeof(bool))
+
+                return "bool";
+            if (type == typeof(IntPtr))
+
+                return "*const std::ffi::c_void";
+            if (type == typeof(UIntPtr))
+
+                return "*const std::ffi::c_void";
+            if (type.IsPointer)
+
+                return "*const " + MapCSharpTypeToRust(type.GetElementType()!);
+
             if (type.IsValueType)
             {
                 if (type.GetCustomAttribute<InlineArrayAttribute>() is { } inlineArrayAttribute)
@@ -119,8 +157,9 @@ public static class RustBindGen
                     var elementType = type
                         .GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).First()
                         .FieldType;
-                    var rustElementType = MapCSharpTypeToRust(elementType) ??
-                                          $"/* Unsupported inline array element type {elementType} */ std::ffi::c_void";
+                    var rustElementType = MapCSharpTypeToRust(elementType)
+                                          ?? $"/* Unsupported inline array element type {elementType} */ std::ffi::c_void";
+
                     return $"[{rustElementType}; {inlineArrayAttribute.Length}]";
                 }
 
@@ -137,19 +176,30 @@ public static class RustBindGen
 
         static string? MapCSharpCallingConventionToRust(Type type)
         {
-            if (type == typeof(CallConvCdecl)) return "extern \"C\"";
-            if (type == typeof(CallConvStdcall)) return "extern \"system\"";
-            if (type == typeof(CallConvThiscall)) return "extern \"thiscall\"";
-            if (type == typeof(CallConvFastcall)) return "extern \"fastcall\"";
+            if (type == typeof(CallConvCdecl))
+
+                return "extern \"C\"";
+            if (type == typeof(CallConvStdcall))
+
+                return "extern \"system\"";
+            if (type == typeof(CallConvThiscall))
+
+                return "extern \"thiscall\"";
+            if (type == typeof(CallConvFastcall))
+
+                return "extern \"fastcall\"";
+
             return null;
         }
 
         static string ToSnakeCase(string typeName)
         {
             var sb = new StringBuilder();
+
             for (int i = 0; i < typeName.Length; i++)
             {
                 var c = typeName[i];
+
                 if (char.IsUpper(c) && i > 0)
                 {
                     // Check if this is part of an abbreviation (next char is also uppercase or we're at the end)
