@@ -60,7 +60,7 @@ public static class RustBindGen
 
         while (types.TryDequeue(out var type))
         {
-            sb.AppendLine($"#[repr(C)]");
+            sb.AppendLine("#[repr(C)]");
             sb.AppendLine($"pub struct {type.Name} {{");
 
             foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
@@ -96,65 +96,65 @@ public static class RustBindGen
                 sb.AppendLine($"    pub {ToSnakeCase(prop.Name)}: {rustPropType},");
             }
 
-            sb.AppendLine($"}}");
+            sb.AppendLine("}");
             sb.AppendLine();
         }
 
         return sb.ToString();
 
-        string? MapCSharpTypeToRust(Type type)
+        string? MapCSharpTypeToRust(Type type2)
         {
-            if (type == typeof(void))
+            if (type2 == typeof(void))
 
                 return "void";
-            if (type == typeof(byte))
+            if (type2 == typeof(byte))
 
                 return "u8";
-            if (type == typeof(sbyte))
+            if (type2 == typeof(sbyte))
 
                 return "i8";
-            if (type == typeof(short))
+            if (type2 == typeof(short))
 
                 return "i16";
-            if (type == typeof(ushort))
+            if (type2 == typeof(ushort))
 
                 return "u16";
-            if (type == typeof(int))
+            if (type2 == typeof(int))
 
                 return "i32";
-            if (type == typeof(uint))
+            if (type2 == typeof(uint))
 
                 return "u32";
-            if (type == typeof(long))
+            if (type2 == typeof(long))
 
                 return "i64";
-            if (type == typeof(ulong))
+            if (type2 == typeof(ulong))
 
                 return "u64";
-            if (type == typeof(float))
+            if (type2 == typeof(float))
 
                 return "f32";
-            if (type == typeof(double))
+            if (type2 == typeof(double))
 
                 return "f64";
-            if (type == typeof(bool))
+            if (type2 == typeof(bool))
 
                 return "bool";
-            if (type == typeof(IntPtr))
+            if (type2 == typeof(IntPtr))
 
                 return "*const std::ffi::c_void";
-            if (type == typeof(UIntPtr))
+            if (type2 == typeof(UIntPtr))
 
                 return "*const std::ffi::c_void";
-            if (type.IsPointer)
+            if (type2.IsPointer)
 
-                return "*const " + MapCSharpTypeToRust(type.GetElementType()!);
+                return "*const " + MapCSharpTypeToRust(type2.GetElementType()!);
 
-            if (type.IsValueType)
+            if (type2.IsValueType)
             {
-                if (type.GetCustomAttribute<InlineArrayAttribute>() is { } inlineArrayAttribute)
+                if (type2.GetCustomAttribute<InlineArrayAttribute>() is { } inlineArrayAttribute)
                 {
-                    var elementType = type
+                    var elementType = type2
                         .GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).First()
                         .FieldType;
                     var rustElementType = MapCSharpTypeToRust(elementType)
@@ -163,12 +163,12 @@ public static class RustBindGen
                     return $"[{rustElementType}; {inlineArrayAttribute.Length}]";
                 }
 
-                if (!types.Contains(type))
+                if (!types.Contains(type2))
                 {
-                    types.Enqueue(type);
+                    types.Enqueue(type2);
                 }
 
-                return type.Name;
+                return type2.Name;
             }
 
             return null;
